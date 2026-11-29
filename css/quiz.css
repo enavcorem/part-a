@@ -61,16 +61,49 @@
 .numeric-row .input-field { max-width: 180px; }
 .numeric-row .unit-label { color: var(--text-muted); }
 
-/* --- התאמה (tap-to-match) --- */
-.match-grid { display: flex; gap: var(--space-5); }
-.match-col { flex: 1; display: flex; flex-direction: column; gap: var(--space-2); }
+/* --- התאמה (tap-to-match). 29.11: זוג נכון מקבל צבע ומספר וגולש לשורה של בן הזוג --- */
+.match-howto { color: var(--text-muted); font-size: 0.85rem; margin: calc(-1 * var(--space-1)) 0 var(--space-3); }
+.match-grid {
+  display: grid; grid-template-columns: 1fr 1fr;
+  column-gap: var(--space-5); row-gap: var(--space-2);
+}
 .match-item {
+  position: relative; display: flex; align-items: center; justify-content: center; gap: var(--space-2);
   background: #fff; border: 2px solid var(--border); border-radius: var(--radius-sm);
   padding: 10px 14px; text-align: center; font-size: 0.92rem; cursor: pointer;
+  transition: border-color var(--duration-fast) var(--ease), background var(--duration-fast) var(--ease), transform var(--duration-fast) var(--ease);
+  -webkit-tap-highlight-color: transparent; user-select: none;
 }
+.match-item:hover:not(.matched) { border-color: var(--color-primary); }
+.match-item:active:not(.matched) { transform: scale(0.97); }
 .match-item:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
-.match-item.selected { border-color: var(--color-primary); background: #F0EFFF; }
-.match-item.matched { border-color: var(--success); background: var(--success-bg); color: #1E8449; cursor: default; }
+.match-item.selected { border-color: var(--color-primary); background: #F0EFFF; box-shadow: 0 0 0 3px rgba(108,99,255,0.18); }
+.match-item.wrong { border-color: var(--danger); background: var(--danger-bg); animation: shake 0.4s var(--ease); }
+.match-item.matched { cursor: default; color: var(--text); animation: matchPop 0.45s var(--ease); }
+.match-badge {
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  width: 22px; height: 22px; border-radius: var(--radius-full);
+  color: #fff; font-size: 0.78rem; font-weight: 700; line-height: 1;
+}
+.match-item.pair-1 { border-color: var(--pair-1); background: var(--pair-1-bg); } .pair-1 .match-badge { background: var(--pair-1); }
+.match-item.pair-2 { border-color: var(--pair-2); background: var(--pair-2-bg); } .pair-2 .match-badge { background: var(--pair-2); }
+.match-item.pair-3 { border-color: var(--pair-3); background: var(--pair-3-bg); } .pair-3 .match-badge { background: var(--pair-3); }
+.match-item.pair-4 { border-color: var(--pair-4); background: var(--pair-4-bg); } .pair-4 .match-badge { background: var(--pair-4); }
+.match-item.pair-5 { border-color: var(--pair-5); background: var(--pair-5-bg); } .pair-5 .match-badge { background: var(--pair-5); }
+.match-item.pair-6 { border-color: var(--pair-6); background: var(--pair-6-bg); } .pair-6 .match-badge { background: var(--pair-6); }
+.match-grid.all-done .match-item { animation: matchPop 0.5s var(--ease); }
+@keyframes matchPop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+@media (max-width: 520px) {
+  .match-grid { column-gap: var(--space-2); }
+  .match-item { padding: 8px 8px; font-size: 0.86rem; flex-direction: column; gap: var(--space-1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .match-item, .match-item.matched, .match-item.wrong, .match-grid.all-done .match-item { animation: none; transition: none; }
+}
 
 /* --- דוח טעויות --- */
 .mistake-report { margin-top: var(--space-5); text-align: right; }

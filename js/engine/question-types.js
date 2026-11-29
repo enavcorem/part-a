@@ -132,13 +132,34 @@ function derange(items) {
   return items.slice(1).concat(items[0]);
 }
 
+// 29.11: התאמה כמשחק. בוחרים פריט אחד מכל עמודה, באיזה סדר שרוצים.
+// זוג נכון מקבל צבע משלו ומספר (גם בשביל מי שלא מבחין בצבעים), והפריט מהעמודה
+// השנייה גולש לשורה של בן הזוג שלו. כך בסוף כל שורה היא זוג אחד, בצבע אחד,
+// וברור מה ההתאמות הנכונות (בקשת המורה, 29.11). קודם הזוגות רק הוריקו
+// ונשארו בשורות שונות, ולא היה ברור מי עם מי.
+// מבנה: רשת אחת של שתי עמודות, והפריטים בסדר שמאל0, ימין0, שמאל1, ימין1...
+// ככה השורות מיושרות לגובה, וסדר ה-Tab עובר שורה שורה. ההזזה היא החלפת שני
+// צמתים ב-DOM, עם אנימציית FLIP (מודדים לפני ואחרי, ומחליקים מההפרש).
+const MATCH_COLORS = 6; // pair-1 עד pair-6 ב-tokens.css, ואז חוזרים מההתחלה
+
+function prefersReducedMotion() {
+  return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+
+function swapNodes(a, b) {
+  const mark = document.createComment('');
+  a.replaceWith(mark);
+  b.replaceWith(a);
+  mark.replaceWith(b);
+}
+
 function practiceMatch(question, onSolved) {
   const wrap = el('div', 'question-block');
   wrap.appendChild(el('div', 'question-prompt', question.prompt));
+  wrap.appendChild(el('div', 'match-howto', 'בוחרים פריט אחד מכל עמודה. זוג נכון מקבל צבע ועובר לשורה שלו.'));
   const grid = el('div', 'match-grid');
-  const leftCol = el('div', 'match-col');
-  const rightCol = el('div', 'match-col');
   const feedback = el('div', 'feedback');
+  feedback.setAttribute('role', 'status');
 
   const pairs = question.pairs;
   // 4.11: ערבוב אמיתי (Fisher–Yates), ואף פריט בימין לא נשאר מול בן הזוג שלו.
@@ -146,61 +167,121 @@ function practiceMatch(question, onSolved) {
   // אותם הרבה פעמים בסדר המקורי, וההתאמה הייתה "אחד מול השני" (המורה, 4.11).
   const rightShuffled = derange(pairs.map((p, i) => ({ text: p.right, pairIndex: i })));
 
-  let selectedLeft = null;
+  const selected = { left: null, right: null };
   let matchedCount = 0;
+  let busy = false; // בזמן משוב על טעות לא בוחרים, כדי שהרעידה לא תיקטע
+  const rightAt = []; // rightAt[row] = הפריט מהעמודה השנייה שיושב עכשיו בשורה row
 
   // נגישות מקלדת: כל פריט הוא div לחיץ (לא button, כדי לשלוט בעיצוב בקלות),
   // אז צריך tabindex + role + מקש Enter/רווח בנוסף ל-click.
   function makeSelectable(item, onActivate) {
     item.tabIndex = 0;
     item.setAttribute('role', 'button');
+    item.setAttribute('aria-pressed', 'false');
     item.addEventListener('click', onActivate);
     item.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onActivate(); }
     });
   }
 
-  pairs.forEach((p, i) => {
-    const item = el('div', 'match-item', p.left);
-    item.dataset.pairIndex = i;
-    makeSelectable(item, () => {
-      if (item.classList.contains('matched')) return;
-      leftCol.querySelectorAll('.match-item').forEach(x => x.classList.remove('selected'));
-      item.classList.add('selected');
-      selectedLeft = i;
-    });
-    leftCol.appendChild(item);
-  });
+  function makeItem(html, side, pairIndex) {
+    const item = el('div', `match-item match-${side}`);
+    item.appendChild(el('span', 'match-text', html));
+    item.dataset.pairIndex = pairIndex;
+    item.dataset.side = side;
+    makeSelectable(item, () => pick(item));
+    return item;
+  }
 
-  rightShuffled.forEach((r) => {
-    const item = el('div', 'match-item', r.text);
-    item.dataset.pairIndex = r.pairIndex;
-    makeSelectable(item, () => {
-      if (item.classList.contains('matched') || selectedLeft === null) return;
-      const leftItem = leftCol.querySelector(`.match-item[data-pair-index="${selectedLeft}"]`);
-      if (String(r.pairIndex) === String(selectedLeft)) {
-        leftItem.classList.remove('selected');
-        leftItem.classList.add('matched');
-        item.classList.add('matched');
-        matchedCount++;
-        selectedLeft = null;
-        if (matchedCount === pairs.length) {
-          feedback.className = 'feedback ok';
-          feedback.textContent = 'כל הכבוד! 🎉 כל ההתאמות נכונות.';
-          onSolved(true);
-        }
+  function setSelected(side, item) {
+    const prev = selected[side];
+    if (prev) { prev.classList.remove('selected'); prev.setAttribute('aria-pressed', 'false'); }
+    selected[side] = item;
+    if (item) { item.classList.add('selected'); item.setAttribute('aria-pressed', 'true'); }
+  }
+
+  // מחליק את הפריט מהעמודה השנייה לשורה row, והפריט שישב שם עובר למקום שהתפנה.
+  function moveRightTo(item, row) {
+    const from = rightAt.indexOf(item);
+    const other = rightAt[row];
+    if (from === row || !other) return;
+    const hadFocus = document.activeElement === item;
+    const moved = [item, other];
+    const before = moved.map(n => n.getBoundingClientRect());
+    swapNodes(item, other);
+    rightAt[row] = item;
+    rightAt[from] = other;
+    if (hadFocus) item.focus({ preventScroll: true });
+    if (prefersReducedMotion() || !item.animate) return;
+    moved.forEach((n, k) => {
+      const after = n.getBoundingClientRect();
+      const dx = before[k].left - after.left;
+      const dy = before[k].top - after.top;
+      if (!dx && !dy) return;
+      n.animate(
+        [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }],
+        { duration: 480, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+      );
+    });
+  }
+
+  function markPair(a, b) {
+    const color = (matchedCount % MATCH_COLORS) + 1;
+    [a, b].forEach(n => {
+      n.classList.remove('selected');
+      n.classList.add('matched', `pair-${color}`);
+      n.setAttribute('aria-pressed', 'false');
+      n.setAttribute('aria-disabled', 'true');
+      n.tabIndex = -1;
+      n.insertBefore(el('span', 'match-badge', String(matchedCount + 1)), n.firstChild);
+    });
+  }
+
+  function pick(item) {
+    if (busy || item.classList.contains('matched')) return;
+    const side = item.dataset.side;
+    // לחיצה שנייה על אותו פריט מבטלת את הבחירה
+    if (selected[side] === item) { setSelected(side, null); return; }
+    setSelected(side, item);
+    const L = selected.left, R = selected.right;
+    if (!L || !R) return;
+
+    if (L.dataset.pairIndex === R.dataset.pairIndex) {
+      selected.left = selected.right = null;
+      markPair(L, R);
+      matchedCount++;
+      moveRightTo(R, Number(L.dataset.pairIndex));
+      if (matchedCount === pairs.length) {
+        grid.classList.add('all-done');
+        feedback.className = 'feedback ok';
+        feedback.textContent = 'כל הכבוד! 🎉 כל ההתאמות נכונות. כל שורה היא זוג.';
+        onSolved(true);
       } else {
-        item.classList.add('wrong');
-        setTimeout(() => item.classList.remove('wrong'), 350);
-        feedback.className = 'feedback hint';
-        feedback.textContent = t('match_hint', gender());
+        const left = pairs.length - matchedCount;
+        feedback.className = 'feedback ok';
+        feedback.textContent = left === 1 ? '✓ זוג נכון! נשאר עוד זוג אחד.' : `✓ זוג נכון! נשארו עוד ${left} זוגות.`;
       }
-    });
-    rightCol.appendChild(item);
+    } else {
+      busy = true;
+      [L, R].forEach(n => n.classList.add('wrong'));
+      feedback.className = 'feedback hint';
+      feedback.textContent = t('match_hint', gender());
+      setTimeout(() => {
+        [L, R].forEach(n => n.classList.remove('wrong'));
+        setSelected('left', null);
+        setSelected('right', null);
+        busy = false;
+      }, 550);
+    }
+  }
+
+  pairs.forEach((p, i) => {
+    grid.appendChild(makeItem(p.left, 'left', i));
+    const right = makeItem(rightShuffled[i].text, 'right', rightShuffled[i].pairIndex);
+    rightAt.push(right);
+    grid.appendChild(right);
   });
 
-  grid.appendChild(leftCol);
-  grid.appendChild(rightCol);
   wrap.appendChild(grid);
   wrap.appendChild(feedback);
   return wrap;

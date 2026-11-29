@@ -60,6 +60,14 @@
   --duration-base: 250ms;
   --duration-slow: 500ms;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* --- צבעי זוגות בשאלת התאמה (29.11): מסגרת ומספר, ורקע בהיר. כהים מספיק למספר לבן --- */
+  --pair-1: #1A9E92; --pair-1-bg: #E3F7F5;  /* טורקיז */
+  --pair-2: #D9730D; --pair-2-bg: #FFF1E0;  /* כתום */
+  --pair-3: #2F6FC4; --pair-3-bg: #E6F0FC;  /* כחול */
+  --pair-4: #C2389A; --pair-4-bg: #FBE7F4;  /* מג'נטה */
+  --pair-5: #7D4BB0; --pair-5-bg: #F1E9FA;  /* סגול */
+  --pair-6: #5E8C1F; --pair-6-bg: #EEF6E3;  /* ירוק זית */
 }
 
 /* מיפוי עזר: קבלת צבע פרק לפי מספר, לשימוש ב-JS (getComputedStyle) */

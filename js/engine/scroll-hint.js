@@ -13,8 +13,17 @@ export function setRoadmapScrollHint(nextHint) {
   hint = nextHint;
 }
 
+// היחידה האחרונה שנפתחה (router.js). כשיוצאים באמצע יחידה ("חזרה למסלול"
+// או "אחורה"), אין רמז מפורש, ובלי זה הדף קפץ לראש המסלול. עכשיו הוא חוזר
+// לכרטיס של היחידה שממנה יצאו (1.12). רמז מפורש של סיום יחידה גובר.
+let lastUnitId = null;
+export function rememberUnit(id) {
+  lastUnitId = id;
+}
+
 export function consumeRoadmapScrollHint() {
-  const h = hint;
+  const h = hint || (lastUnitId ? { type: 'unit', id: lastUnitId } : null);
   hint = null;
+  lastUnitId = null;
   return h;
 }

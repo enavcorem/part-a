@@ -4,6 +4,7 @@
 import { findUnit } from '../content/manifest.js';
 import * as Progress from './progress.js';
 import { renderLogin, renderRoadmap, renderGrandFinale } from './engine/roadmap-render.js';
+import { rememberUnit } from './engine/scroll-hint.js';
 import { runUnit } from './engine/unit-runner.js';
 import { runQuiz } from './engine/quiz-runner.js';
 import { tv } from './engine/phrases.js';
@@ -32,6 +33,7 @@ async function route() {
     const unitId = hash.slice('unit/'.length);
     const unit = findUnit(unitId);
     if (!unit || !unit.modulePath) { location.hash = '#roadmap'; return; }
+    rememberUnit(unitId);
     if (!Progress.canAccessUnit(unitId)) {
       alert(tv('unit_locked_alert'));
       location.hash = '#roadmap';

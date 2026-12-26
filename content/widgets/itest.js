@@ -163,6 +163,20 @@ function renderItem(item, ctx) {
   return wrap;
 }
 
+// אישור בתוך הדף, במקום confirm() של הדפדפן: יש דפדפנים (ותצוגות מוטמעות)
+// שחוסמים חלונות קופצים, ואז הכפתור פשוט לא עשה כלום (1.12).
+// לחיצה ראשונה מציגה את השאלה ומחליפה את הכיתוב. לחיצה שנייה מאשרת.
+export function askInline(btn, message, yesLabel) {
+  if (btn.dataset.asked === '1') return true;
+  btn.dataset.asked = '1';
+  const note = el('div', 'pa-inline-confirm', message);
+  note.setAttribute('role', 'status');
+  btn.before(note);
+  btn.dataset.label = btn.textContent;
+  btn.textContent = yesLabel;
+  return false;
+}
+
 // תשובה לדוגמה ומחוון (רשימת סימון). משמש גם את הפריט וגם את review.
 function buildModel(m, key) {
   const model = el('div', 'pa-model');
@@ -193,9 +207,10 @@ function revealButton(scope, label = 'בדקו את עצמכם: הציגו תש�
   btn.addEventListener('click', () => {
     const items = [...scope.querySelectorAll('.pa-item')];
     const missing = items.filter((it) => it.isAnswered && !it.isAnswered()).length;
-    if (missing && !confirm(`עוד לא עניתם על ${missing === 1 ? 'פריט אחד' : `${missing} פריטים`} (בחירה וגם נימוק). להציג את התשובה לדוגמה בכל זאת?`)) return;
+    if (missing && !askInline(btn, `עוד לא עניתם על ${missing === 1 ? 'פריט אחד' : `${missing} פריטים`}. כדאי לנסות קודם, ורק אחר כך להשוות.`, 'להציג בכל זאת')) return;
     Store.flushAll();
     revealModels(scope);
+    btn.previousElementSibling?.classList.contains('pa-inline-confirm') && btn.previousElementSibling.remove();
     btn.remove();
   });
   return btn;
@@ -234,7 +249,8 @@ function renderReview(block) {
     await ready(unitId);
     btn.disabled = false;
     const empty = block.items.filter((it) => !answerText(Store.getValue(it.key))).length;
-    if (empty && !confirm(`עוד לא עניתם על ${empty === 1 ? 'סעיף אחד' : `${empty} סעיפים`}. להציג את התשובות לדוגמה בכל זאת?`)) return;
+    if (empty && !askInline(btn, `עוד לא עניתם על ${empty === 1 ? 'סעיף אחד' : `${empty} סעיפים`}. כדאי לנסות קודם, ורק אחר כך להשוות.`, 'להציג בכל זאת')) return;
+    btn.previousElementSibling?.classList.contains('pa-inline-confirm') && btn.previousElementSibling.remove();
     btn.remove();
     block.items.forEach((it) => {
       const box = el('div', 'pa-review-item');
@@ -463,6 +479,7 @@ export function openOverlay(block, onClose, opts = {}) {
   function shut() {
     Store.flushAll();
     document.removeEventListener('keydown', onKey);
+    window.removeEventListener('hashchange', shut);
     overlay.remove();
     document.body.style.overflow = prevOverflow;
     if (onClose) onClose();
@@ -470,10 +487,13 @@ export function openOverlay(block, onClose, opts = {}) {
   function onKey(e) {
     if (e.key !== 'Escape') return;
     const z = overlay.querySelector('.pa-zoom');
-    if (z) z.remove(); else shut();
+    const w = overlay.querySelector('.pa-simwin:not([hidden])');
+    if (z) z.remove(); else if (w) w.hidden = true; else shut();
   }
   close.addEventListener('click', shut);
   document.addEventListener('keydown', onKey);
+  // "אחורה" בדפדפן יוצא מהיחידה: סוגרים את המסך, שלא יישאר מעל המסלול
+  window.addEventListener('hashchange', shut);
 
   document.body.appendChild(overlay);
   show(0);

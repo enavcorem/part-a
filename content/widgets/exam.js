@@ -8,7 +8,7 @@
 //              את הזמן אוכפת המורה.
 //   הגשה     — `${key}-submitted`. אחריה כל השדות נעולים, כדי שההערות של
 //              המורה לא יידרסו.
-//   ציונים   — דף הבדיקה (content/grading/) כותב אותם בשורה נפרדת, FB_UNIT. התלמידה
+//   ציונים   — דף הבדיקה (content/grading/) כותב אותם בשורה נפרדת, fbUnit. התלמידה
 //              רואה אותם רק אחרי שהמורה סימנה "הוחזר" (_released).
 // התשובות נשמרות כמו בכל הלומדה: store.js, ‏`${key}-${item.id}`, ‏open: true.
 
@@ -37,11 +37,13 @@ const when = (iso) => {
   return `${d.getDate()}.${d.getMonth() + 1} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
 
-const FB_UNIT = 'pa-ch3-u3-fb'; // גם ב-grading/grade.js
+// לכל מבחן שורת ציונים משלו (26.12), כדי שמבחן חדש לא יציג ציון של מבחן אחר.
+// למבחן הראשון יוצא 'pa-ch3-u3-fb', כמו קודם. אותו שם גם ב-grading/grade.js
+const fbUnit = (unitId) => `${unitId}-fb`;
 
 // הציונים וההערות, אם המורה כבר החזירה. קוראים ישר מהשרת, ולא כותבים לשורה הזו.
-async function fetchFeedback() {
-  const row = await Progress.fetchRemoteQuizAnswers(FB_UNIT);
+async function fetchFeedback(unitId) {
+  const row = await Progress.fetchRemoteQuizAnswers(fbUnit(unitId));
   if (!row || !Array.isArray(row.answers)) return null;
   const fb = { items: {}, total: null, general: '', released: false };
   row.answers.forEach((a) => {
@@ -199,7 +201,7 @@ function renderExam(block) {
   }
 
   // קודם מושכים מהשרת (אולי התחילו או הגישו במכשיר אחר), ורק אז מציגים
-  Promise.all([ready(unitId), fetchFeedback().catch(() => null)]).then(([, fb]) => { feedback = fb; render(); });
+  Promise.all([ready(unitId), fetchFeedback(unitId).catch(() => null)]).then(([, fb]) => { feedback = fb; render(); });
   return card;
 }
 

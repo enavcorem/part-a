@@ -8,11 +8,11 @@
 import { PAYLOAD } from './ch3-u3-exam-data.js';
 
 export default {
-  title: 'מיני-בגרות 25.11: חלק א\'',
+  title: 'מבחן דמוי בגרות: שאלות גרף ומקורות',
   slides: [
     {
       blocks: [
-        { type: 'text', html: `<h2>מיני-בגרות, חלק א'</h2>
+        { type: 'text', html: `<h2>מבחן דמוי בגרות: שאלות גרף ומקורות</h2>
           <p>שתי שאלות, כמו בחלק א' של הבגרות: <strong>שאלה 1 על גרפים</strong> ו<strong>שאלה 2 על גרפים ומקורות</strong>. כל שאלה 50 נקודות.</p>` },
         { type: 'table',
           headers: ['', 'איך זה עובד'],
@@ -23,7 +23,7 @@ export default {
             ['📨', 'בסוף שאלה 2 יש כפתור <strong>"הגשת המבחן"</strong>. אחרי ההגשה אי אפשר לשנות'],
           ] },
         { type: 'concept', icon: '🧭', title: 'לפני שמתחילים', body: 'קראו את הפתיח ואת הכותרות של כל הגרפים, וגם את הכיתוב שמתחתם. כל מה שלמדתם בלומדה יכול להופיע כאן, ולפעמים שניים יחד.' },
-        { type: 'exam', key: 'pa-exam25', title: 'מיני-בגרות 25.11 · חלק א\'', minutes: 45, payload: PAYLOAD },
+        { type: 'exam', key: 'pa-exam25', title: 'מבחן דמוי בגרות: שאלות גרף ומקורות', minutes: 45, payload: PAYLOAD },
       ],
     },
   ],

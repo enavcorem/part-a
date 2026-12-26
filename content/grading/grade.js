@@ -433,7 +433,7 @@ function exportCsv(list) {
   const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' });
   const a = el('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `מיני-בגרות 25.11 - ${cls ? cls.label : 'כיתה'}.csv`;
+  a.download = `מבחן דמוי בגרות, גרף ומקורות - ${cls ? cls.label : 'כיתה'}.csv`;
   document.body.appendChild(a);
   a.click();
   a.remove();

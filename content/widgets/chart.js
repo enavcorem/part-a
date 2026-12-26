@@ -9,6 +9,7 @@
 //   xLabel, yLabel, unit: '%', yMin, yMax, valueLabels: true,
 //   y2: { max, unit, label },            ← ציר ימני לגרף משולב
 //   note: 'כיתוב מתחת לגרף', source: 'מקור: ...' }
+// pieShare: true — בפאי, ליד כל פרוסה גם האחוז שלה מהשלם (היישומון, פרק 4)
 // בלי title: גרף "מעיתון", שרק הכיתוב שמתחתיו (note) מסביר מה רואים.
 //
 // הצבעים: --pa-s1 ... --pa-s4 ב-parta.css. הגרף עצמו נקרא משמאל לימין,
@@ -24,8 +25,9 @@ function svgEl(tag, attrs = {}, text) {
 }
 
 // "2017–2024" בתוך משפט בעברית מתהפך ל-"2024–2017". עוטפים טווחים של מספרים ב-LTR.
+// נקודה או פסיק שאחרי הטווח נשארים בחוץ, אחרת הם קופצים לצד הלא נכון (26.12).
 export function ltrRanges(text) {
-  return String(text || '').replace(/(\d[\d,.]*%?\s?[–-]\s?\d[\d,.]*%?)/g, '<span dir="ltr" class="pa-ltr">$1</span>');
+  return String(text || '').replace(/(\d[\d,.]*%?\s?[–-]\s?\d(?:[\d,.]*\d)?%?)/g, '<span dir="ltr" class="pa-ltr">$1</span>');
 }
 
 function fmt(n, unit) {
@@ -74,7 +76,7 @@ export function renderChart(spec) {
     legend.className = 'pa-chart-legend';
     legendItems.forEach((it, i) => {
       const item = document.createElement('span');
-      item.className = `pa-legend-item pa-s${(i % 4) + 1}`;
+      item.className = `pa-legend-item pa-s${(i % 5) + 1}`;
       item.innerHTML = `<i class="pa-legend-swatch ${it.line ? 'is-line' : ''}"></i>`;
       item.appendChild(document.createTextNode(it.name));
       legend.appendChild(item);
@@ -223,11 +225,11 @@ function drawPie(spec) {
     const large = a2 - angle > Math.PI ? 1 : 0;
     const p1 = [cx + r * Math.cos(angle), cy + r * Math.sin(angle)];
     const p2 = [cx + r * Math.cos(a2), cy + r * Math.sin(a2)];
-    svg.appendChild(svgEl('path', { d: `M${cx},${cy} L${p1[0]},${p1[1]} A${r},${r} 0 ${large} 1 ${p2[0]},${p2[1]} Z`, class: `pa-bar pa-slice pa-s${(i % 4) + 1}` }));
+    svg.appendChild(svgEl('path', { d: `M${cx},${cy} L${p1[0]},${p1[1]} A${r},${r} 0 ${large} 1 ${p2[0]},${p2[1]} Z`, class: `pa-bar pa-slice pa-s${(i % 5) + 1}` }));
     const mid = (angle + a2) / 2;
     if (spec.valueLabels !== false) {
       const lx = cx + (r + 18) * Math.cos(mid), ly = cy + (r + 18) * Math.sin(mid);
-      svg.appendChild(svgEl('text', { x: lx, y: ly + 4, 'text-anchor': Math.cos(mid) >= 0 ? 'start' : 'end', class: 'pa-value' }, fmt(v, spec.unit)));
+      svg.appendChild(svgEl('text', { x: lx, y: ly + 4, 'text-anchor': Math.cos(mid) >= 0 ? 'start' : 'end', class: 'pa-value' }, spec.pieShare ? `${fmt(v)} (${fmt((v / total) * 100)}%)` : fmt(v, spec.unit)));
     }
     angle = a2;
   });
